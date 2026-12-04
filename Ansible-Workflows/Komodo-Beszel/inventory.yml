@@ -1,0 +1,15 @@
+all:
+  vars:
+    ansible_connection: community.proxmox.proxmox_pct_remote
+    ansible_user: root
+  children:
+  
+   lxcs:
+      children:
+        pve_lxcs:
+          vars:
+            ansible_host: 192.168.0.xxx   # pve
+            node: pve
+          hosts:
+            media:
+              proxmox_vmid: xxx
