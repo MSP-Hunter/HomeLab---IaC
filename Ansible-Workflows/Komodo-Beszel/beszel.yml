@@ -1,0 +1,50 @@
+- name: Deploy Beszel agent to every LXC
+  hosts: lxcs
+  gather_facts: false
+
+  tasks:
+    - name: Make sure Python is installed
+      ansible.builtin.raw: sh -c 'command -v python3 || (apt-get update -qq && apt-get install -y -qq python3)'
+      changed_when: false
+      check_mode: false
+
+    - name: Check whether Docker is installed
+      ansible.builtin.command: docker --version
+      register: docker_check
+      failed_when: false
+      changed_when: false
+      check_mode: false
+
+    - name: Skip this LXC if it has no Docker
+      ansible.builtin.meta: end_host
+      when: docker_check.rc != 0
+
+    - name: Create the folder for the compose file
+      ansible.builtin.file:
+        path: /etc/komodo/beszel-agent
+        state: directory
+        mode: "0755"
+
+    - name: Write the Beszel agent compose file
+      ansible.builtin.template:
+        src: templates/beszel-agent-compose.yaml.j2
+        dest: /etc/komodo/beszel-agent/compose.yaml
+        mode: "0600"
+
+    - name: Start (or update) the Beszel agent
+      ansible.builtin.command: docker compose up -d
+      args:
+        chdir: /etc/komodo/beszel-agent
+      register: compose_up
+      changed_when: "'Started' in compose_up.stderr or 'Recreated' in compose_up.stderr"
+
+    - name: Create the Beszel agent data folder
+      ansible.builtin.file:
+        path: /var/lib/beszel-agent
+        state: directory
+        mode: "0755"
+
+    - name: Give this LXC its own fingerprint (LXCs share the node's hardware ID)
+      ansible.builtin.shell: head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n' > /var/lib/beszel-agent/fingerprint
+      args:
+        creates: /var/lib/beszel-agent/fingerprint
