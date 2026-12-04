@@ -1,0 +1,14 @@
+services:
+  beszel-agent:
+    image: henrygd/beszel-agent:latest
+    container_name: beszel-agent
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      HUB_URL: {{ beszel_hub_url }}
+      TOKEN: {{ beszel_token }}
+      KEY: "{{ beszel_key }}"
+      SYSTEM_NAME: {{ node }}-{{ inventory_hostname }}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/beszel-agent:/var/lib/beszel-agent
