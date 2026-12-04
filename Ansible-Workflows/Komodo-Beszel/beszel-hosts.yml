@@ -1,0 +1,43 @@
+- name: Beszel binary agent with SMART on OMV + Proxmox nodes
+  hosts: smart_hosts
+
+  tasks:
+    - name: Install smartmontools and curl
+      ansible.builtin.apt:
+        name: [smartmontools, curl]
+        state: present
+
+    - name: Download the Beszel agent installer
+      ansible.builtin.get_url:
+        url: https://get.beszel.dev
+        dest: /root/beszel-install-agent.sh
+        mode: "0755"
+
+    - name: Install the agent (only if not already installed)
+      ansible.builtin.command:
+        cmd: /root/beszel-install-agent.sh -k "{{ beszel_key }}" -t "{{ beszel_token }}" -url "{{ beszel_hub_url }}"
+        creates: /etc/systemd/system/beszel-agent.service
+        stdin: "n"
+
+    - name: Create the systemd override folder
+      ansible.builtin.file:
+        path: /etc/systemd/system/beszel-agent.service.d
+        state: directory
+        mode: "0755"
+
+    - name: Give the agent permission to read SMART data
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/beszel-agent.service.d/smart.conf
+        content: |
+          [Service]
+          AmbientCapabilities=CAP_SYS_RAWIO CAP_SYS_ADMIN
+          CapabilityBoundingSet=CAP_SYS_RAWIO CAP_SYS_ADMIN
+        mode: "0644"
+      register: smart_conf
+
+    - name: Reload systemd and restart the agent
+      ansible.builtin.systemd:
+        name: beszel-agent
+        state: restarted
+        daemon_reload: true
+      when: smart_conf.changed
