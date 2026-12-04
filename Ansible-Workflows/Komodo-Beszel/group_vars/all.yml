@@ -1,0 +1,14 @@
+komodo_ip: "192.168.xxx.xxx"               
+komodo_db_password: "CHANGE_ME"       
+komodo_admin_password: "CHANGE_ME"       
+komodo_webhook_secret: "CHANGE_ME"       
+komodo_jwt_secret: "CHANGE_ME"           
+komodo_first_server_name: "komodo"         
+komodo_timezone: "America/New_York"
+
+komodo_core_address: "ws://{{ komodo_ip }}:9120"   
+komodo_onboarding_key: "xxx"
+
+beszel_hub_url: "http://{{ komodo_ip }}:8090"
+beszel_token: "xxxxx-xxxxx-xxxxx-xxxxx"
+beszel_key: "ssh-edxxx xxx"
