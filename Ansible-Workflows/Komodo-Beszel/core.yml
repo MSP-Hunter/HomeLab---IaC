@@ -1,0 +1,41 @@
+- name: Deploy Komodo Core
+  hosts: komodo_host
+  gather_facts: false
+
+  tasks:
+    - name: Make sure Python is installed 
+      ansible.builtin.raw: command -v python3 || (apt-get update -qq && apt-get install -y -qq python3)
+      changed_when: false
+
+    - name: Check that Docker is installed
+      ansible.builtin.command: docker --version
+      changed_when: false
+
+    - name: Create /opt/komodo
+      ansible.builtin.file:
+        path: /opt/komodo
+        state: directory
+        mode: "0755"
+
+    - name: Download the official Komodo compose file
+      ansible.builtin.get_url:
+        url: https://raw.githubusercontent.com/moghtech/komodo/main/compose/mongo.compose.yaml
+        dest: /opt/komodo/mongo.compose.yaml
+        mode: "0644"
+
+    - name: Write compose.env from your settings
+      ansible.builtin.template:
+        src: templates/compose.env.j2
+        dest: /opt/komodo/compose.env
+        mode: "0600"
+
+    - name: Start (or update) Komodo Core
+      ansible.builtin.command: docker compose -p komodo -f mongo.compose.yaml --env-file compose.env up -d
+      args:
+        chdir: /opt/komodo
+      register: compose_up
+      changed_when: "'Started' in compose_up.stderr or 'Recreated' in compose_up.stderr"
+
+    - name: Show where to log in
+      ansible.builtin.debug:
+        msg: "Komodo is at http://{{ komodo_ip }}:9120 (user: admin). Create an onboarding key, put it in group_vars/all.yml, then run periphery.yml."
